@@ -1410,13 +1410,6 @@
 
 <!-- HERO -->
 <div id="top" class="hero">
-  <svg class="spark floaty" style="left:8%;top:76px" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg>
-  <svg class="spark red floaty d1" style="right:12%;top:158px" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg>
-  <svg class="spark floaty d2" style="left:15%;bottom:118px" width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg>
-  <!-- Decorative ring. Deliberately kept inside the badge's vertical band: it used
-       to extend to y=654 and crossed the hero summary and proof strip, which made
-       that text harder to read. Shorter, flatter and higher now. -->
-  <div class="orbit" style="width:640px;height:200px;left:50%;top:150px;transform:translateX(-50%) rotate(-3.5deg)"></div>
 
   <div class="wrap">
     <div class="topline">
@@ -2498,6 +2491,45 @@
   function reveal(el) {
     el.classList.add('in');
     setTimeout(function () { el.style.transitionDelay = ''; }, 1100);
+    if (el.classList.contains('hero-stats')) countUpStats(el);
+  }
+
+  /* Hero proof numbers count up once when they enter. The final text is the
+     source of truth: the animation only runs when the value parses cleanly,
+     and reduced-motion users keep the static numbers. */
+  function countUpStats(root) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    root.querySelectorAll('.hs-n').forEach(function (n) {
+      var txt = n.textContent;
+      var m = txt.match(/^([^\d]*)(\d+(?:\.\d+)?)(.*)$/);
+      if (!m) return;
+      var target = parseFloat(m[2]);
+      var dec = (m[2].split('.')[1] || '').length;
+      var t0 = null, dur = 1100;
+      function frame(ts) {
+        if (t0 === null) t0 = ts;
+        var p = Math.min((ts - t0) / dur, 1);
+        var e = 1 - Math.pow(2, -10 * p);
+        n.textContent = m[1] + (target * e).toFixed(dec) + m[3];
+        if (p < 1) requestAnimationFrame(frame); else n.textContent = txt;
+      }
+      n.textContent = m[1] + (0).toFixed(dec) + m[3];
+      requestAnimationFrame(frame);
+    });
+  }
+
+  /* Hero CTAs drift slightly toward the pointer on fine-pointer desktops. */
+  if (window.matchMedia('(hover:hover) and (pointer:fine)').matches &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll('.hero-btn').forEach(function (b) {
+      b.addEventListener('mousemove', function (e) {
+        var r = b.getBoundingClientRect();
+        var x = (e.clientX - r.left - r.width / 2) * 0.16;
+        var y = (e.clientY - r.top - r.height / 2) * 0.22;
+        b.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+      });
+      b.addEventListener('mouseleave', function () { b.style.transform = ''; });
+    });
   }
 
   var io = new IntersectionObserver(function (entries) {
